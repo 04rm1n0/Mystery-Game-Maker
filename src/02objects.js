@@ -1,0 +1,43 @@
+const atmos={none:'بدون افکت',rain:'باران',snow:'برف',fog:'مه',night:'تاریکی',flash:'رعد و برق',grain:'خطوط تلویزیون',dust:'ذرات معلق'},gestures={click:'کلیک یا لمس',hold:'نگه داشتن',double:'دو ضربه',drag:'کشیدن آزاد',x:'کشوی افقی',y:'کشوی عمودی',turn:'چرخاندن',wipe:'پاک کردن سطح',fall:'سقوط و برخورد با کف'},specials={'':'عادی',portal:'نمای زندهٔ سکانس',box:'کشو یا صندوق',book:'کتاب و اسناد',pc:'رایانه و پرونده‌ها',phone:'موبایل و پیام‌ها',tv:'تلویزیون / دوربین‌ها',radio:'رادیو',character:'شخصیت و گفتگو',lamp:'چراغ‌قوه',uv:'نور فرابنفش',lens:'ذره‌بین',camera:'دوربین ثبت تصویر',mirror:'آینه',clock:'ساعت بازی'}
+function sceneTools(){ed={...sc};modal('محیط · '+sc.name,group(field('جلوه',select(atmos,ed.fx||'none','ed.fx=this.value')),field('شدت نور (٪)',num(ed.light??100,'ed.light',10,180)),field('صدای محیط تکرارشونده',pickList(map(by('audio')),ed.ambient,'ed.ambient=this.value','بی‌صدا')),field('تصویر پیش‌زمینه',pickList(mediaMap(),ed.front,'ed.front=this.value','ندارد')),field('فصل / دورهٔ زمانی',ent(ed.chapter,'ed.chapter')),field('راهنمایی، هر مرحله در یک سطر',tx(ed.hints,'ed.hints')))+bar('change(()=>p.scenes[si]=ed);dlg.close()','ذخیره',btn('image','ویرایش پس‌زمینه','editScene(si)','soft')),660)}
+function reorder(e,id){e.preventDefault();let a=sc.objs,i=a.findIndex(b=>b.id===e.dataTransfer.getData('layer')),j=a.findIndex(b=>b.id===id);if(i>=0&&i!==j)change(()=>a.splice(j,0,...a.splice(i,1)))}
+function moveChildren(v,dx,dy,seen=new Set){if(seen.has(v.id))return;seen.add(v.id);for(let a of sc.objs.filter(x=>x.parent===v.id)){a.x+=dx;a.y+=dy;moveChildren(a,dx,dy,seen)}}
+function objectTools(){ed=copy(o);objForm()}
+function objForm(){
+ let keep=dlg.open?dlg.scrollTop:0
+ let optTool=['pc','phone','book','character','radio','tv'].includes(ed.special),pas=ed.special==='portal'
+ modal('رفتار · '+o.name,group(field('نوع آبجکت',select(specials,ed.special,'ed.special=this.value;objForm()')),field('تعامل',select(gestures,ed.gesture,'ed.gesture=this.value;objForm()')),field('ناحیهٔ لمس',select({rect:'مستطیل',oval:'بیضی',diamond:'لوزی',triangle:'مثلث'},ed.shape,'ed.shape=this.value')),field('شفافیت (٪)',num(ed.opacity??100,'ed.opacity',0,100)),field('آبجکت والد',pickList(map(sc.objs.filter(a=>a!==o)),ed.parent,'ed.parent=this.value','بدون والد')),field('تعداد مصرف ابزار (صفر یعنی نامحدود)',num(ed.uses||0,'ed.uses')))+
+ sw('فقط وقتی والد باز است',ed.childrenOnly,'ed.childrenOnly=!ed.childrenOnly;objForm()')+sw('فقط زیر نور UV',ed.uv,'ed.uv=!ed.uv;objForm()')+
+ (pas?field('سکانس درون قاب',pickList(map(p.scenes),ed.portal,'ed.portal=this.value'))+sw('تعامل مستقیم با اشیای داخل قاب',ed.live,'ed.live=!ed.live;objForm()'):'')+
+ (ed.gesture==='fall'?group(field('شتاب سقوط',num(ed.gravity||1450,'ed.gravity',100,5000)),field('بازگشت پس از برخورد (٪)',num(ed.bounce??28,'ed.bounce',0,85))):'')+sw('سطح برخورد برای اشیای در حال سقوط',ed.solid,'ed.solid=!ed.solid;objForm()')+actorOptions()+
+ (ed.gesture==='wipe'?group(field('پوشش روی تصویر',pickList(mediaMap(),ed.cover,'ed.cover=this.value','بخار')),field('درصد پاک‌سازی',num(ed.threshold||60,'ed.threshold',5,100))):'')+
+ (['drag','x','y','turn','fall'].includes(ed.gesture)?group(field('محدودهٔ حرکت یا زاویهٔ لازم',num(ed.range||200,'ed.range',1,1920)),field('هدف برای رها کردن',pickList(map(sc.objs.filter(x=>x!==o)),ed.target,'ed.target=this.value','آزاد'))):'')+
+ (optTool?field(({radio:'فرکانس | پیام، هر ایستگاه یک خط',tv:'نام سکانس‌ها برای کانال‌ها، هر سطر یک نام',character:'گزینه | پاسخ | نام پرچم، هر سطر یک انتخاب',book:'صفحات با یک خط خالی جدا شوند'})[ed.special]||'عنوان | محتوا، هر پرونده یک سطر',tx(ed.pages,'ed.pages')):'')+
+ field('توضیح آیتم یا دیالوگ آغازین',tx(ed.description,'ed.description'))+
+ fold('حالت‌های آبجکت · '+fa(ed.states.length),ed.states.map((a,i)=>{let z='ed.states['+i+']';return box(group(field('نام حالت',ent(a.name,z+'.name')),field('تصویر جایگزین',pickList(mediaMap(),a.img,z+'.img=this.value','تصویر اصلی')),field('حرکت',select(motions,a.motion,z+'.motion=this.value')),field('زمان چرخه',num(a.speed||3,z+'.speed',1,120)),field('صدای تغییر حالت',pickList(map(by('audio')),a.sound,z+'.sound=this.value','ندارد')))+sw('برچسب',a.tag,z+'.tag=!'+z+'.tag;objForm()')+btn('trash','حذف',`ed.states.splice(${i},1);objForm()`,'danger'))}).join('')+btn('plus','افزودن حالت',"ed.states.push({id:uid(),name:'حالت '+fa(ed.states.length+1),motion:'none'});objForm()",'outline wide')+field('حالت اولیه',pickList(map(ed.states),ed.initial,'ed.initial=this.value','اصلی')),true)+
+ fold('تایم‌لاین حرکت · '+fa(ed.frames.length),'<p>موقعیت و زاویهٔ هر فریم را به ترتیب زمان وارد کنید. حرکت از مکان اصلی شروع می‌شود.</p>'+ed.frames.map((a,i)=>box(group(...['t','x','y','angle','opacity','scale'].map((k,j)=>field(['زمان (ثانیه)','X','Y','چرخش','شفافیت ٪','اندازه ٪'][j],num(a[k],`ed.frames[${i}].${k}`,j>0&&j<4?-1920:0))))+btn('trash','حذف فریم',`ed.frames.splice(${i},1);objForm()`,'danger'))).join('')+btn('plus','فریم جدید','ed.frames.push({t:(ed.frames.at(-1)?.t||0)+1,x:ed.x,y:ed.y,angle:ed.angle,opacity:100,scale:100});objForm()','outline wide')+sw('تکرار',ed.repeat,'ed.repeat=!ed.repeat;objForm()')+sw('فقط با رویداد',ed.manual,'ed.manual=!ed.manual;objForm()'),ed.frames.length>0)+
+ bar('saveObject()','ذخیره رفتار',btn('events','ذخیره و ساخت رویداد','if(saveObject())editRule(-1)','soft')),710);dlg.scrollTop=keep
+}
+function saveObject(){
+ let seen=new Set([o.id]),id=ed.parent;while(id){if(seen.has(id))return alert('وابستگی دوری بین والدها مجاز نیست');seen.add(id);id=find(id)?.parent}
+ if(ed.frames.some((f,i)=>f.t<=(ed.frames[i-1]?.t||0)))return alert('زمان فریم‌ها باید صعودی و بیشتر از صفر باشد')
+ change(()=>Object.assign(o,ed));dlg.close();return true
+}
+function prefabs(){modal('ابزار و اجزای آماده',btn('copy','قالب‌های من','savedParts()','soft wide')+info('هر مورد یک لایهٔ قابل ویرایش می‌سازد. برای تغییر آن «حالت و رفتار» را باز کنید.')+cards(Object.entries(specials).slice(1).map(([k,n])=>['box',n,'افزودن به سکانس',`makePart('${k}')`]).concat(Object.entries(puzzles).slice(1).map(([k,n])=>['lock',n,'ساخت پازل',`makePart('', '${k}')`]))),800)}
+function makePart(k,puz){
+ dlg.close();let tool=['lamp','uv','camera','lens'].includes(k);add(puz?'a5':tool?'a4':k==='book'?'a3':k==='box'?'a5':['pc','phone','radio'].includes(k)?'a1':'a0')
+ change(()=>{o.special=k;o.name=puz?puzzles[puz]:specials[k];o.tag=true;o.pages=({pc:'پرونده | رمز داخل اتاق است.\nپیام‌ها | به کلبه برو.',phone:'تماس ناشناس | به پنجره نگاه کن.',character:'چه اتفاقی افتاد؟ | دیشب چراغ‌ها خاموش شدند. | گفتگو\nکلید کجاست؟ | پشت قاب را ببین. | کلید',book:'فصل اول\nنامهٔ گمشده\n\nفصل دوم\nراز کلبه',tv:p.scenes.map(s=>s.name).join('\n'),radio:'91 | پیام مخفی\n104 | صدای قدم‌ها'})[k]||'';o.portal=p.scenes.find(s=>s!==sc)?.id;if(tool)o.rules.push(rule('take',o.id))})
+ if(puz){ri=-1;r=rule('msg','معما حل شد',{puzzle:puz});ruleForm()}else objectTools()
+}
+function worldMap(){
+ let w=740,h=125*p.scenes.length+20,out=`<div class="map"><svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="width:${w}px;height:${h}px"><defs><marker id="arr" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0 0L7 3L0 6" fill="#a589ff"/></marker></defs>`
+ let nodes='',edges=''
+ p.scenes.forEach((s,i)=>{let y=i*125+15,x=i%2?457:23
+ nodes+=`<g onclick="dlg.close();scene(${i})"><rect x="${x}" y="${y}" width="260" height="92" rx="12" fill="${si===i?'#433565':'#292a37'}" stroke="#977aff"/><image x="${x+8}" y="${y+8}" width="95" height="76" preserveAspectRatio="xMidYMid slice" href="${src(s.bg)}"/><text x="${x+181}" y="${y+39}" text-anchor="middle" fill="white">${esc(s.name.slice(0,17))}</text><text x="${x+181}" y="${y+64}" text-anchor="middle" fill="#bcb3d5">${esc(s.chapter||fa(s.objs.length)+' آبجکت')}</text></g>`
+ for(let v of s.objs)for(let a of v.rules)for(let t of [...a.acts,...a.other||[]])if(t.type==='go'){let j=p.scenes.findIndex(q=>q.id===t.v);if(j<0)continue;let start=i%2?457:283,end=j%2?457:283,mid=340+(i%4)*24;edges+=`<path d="M${start} ${y+40} C${mid} ${y+40} ${mid} ${j*125+75} ${end} ${j*125+75}" fill="none" stroke="#a589ff" stroke-width="2" marker-end="url(#arr)" ${a.checks.length?'stroke-dasharray="5 4"':''}><title>${esc(v.name)}</title></path>`}
+ })
+ modal('نقشهٔ سکانس‌ها',info('خط‌چین نشان‌دهندهٔ شرط است. برای رفتن به سکانس روی تصویر آن بزنید.')+out+edges+nodes+'</svg></div>'+group(field('آبجکت مبدأ','<select id="from">'+opt(objects(),oid)+'</select>'),field('مقصد','<select id="to">'+opt(map(p.scenes))+'</select>'))+bar("let b=find($('#from').value);if(b){change(()=>{b.interactive=true;b.rules.push(rule('go',$('#to').value))});worldMap()}",'افزودن مسیر کلیکی',btn('layer','ارتباط‌ها','linkEditor()','soft')+btn('eye','بررسی','health()','soft')),830)
+}
+
+
+

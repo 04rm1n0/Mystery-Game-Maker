@@ -1,0 +1,3 @@
+dist/
+worker/index.js
+worker/test-js

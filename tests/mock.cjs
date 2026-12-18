@@ -1,0 +1,3 @@
+const location={search:''};
+const assert=require('node:assert'),el={querySelector(){return el},scrollTo(){},style:{},open:false,insertAdjacentHTML(){},showModal(){this.open=true},close(){this.open=false;let fn=this.cb;this.cb=null;fn?.()},addEventListener(t,cb){this.cb=cb},animate(){return {finished:Promise.resolve()}},querySelectorAll:()=>[]},document={getElementById:()=>null,querySelector:s=>['#embedded','#gamepad .none'].includes(s)?null:el,querySelectorAll:()=>[],scripts:[]},indexedDB={open:()=>({})},window=global,Audio=class{pause(){}play(){return Promise.resolve()}},localStorage={getItem(k){return this[k]||null},setItem(k,v){this[k]=v}},alert=console.error,confirm=()=>true
+let innerWidth=1280
